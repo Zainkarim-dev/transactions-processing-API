@@ -114,11 +114,6 @@ class HoldResponse(BaseModel):
     class Config:
         from_attributes = True
 
-class HoldingRequest(HoldRequest):
-    pass
-
-class HoldingResponse(HoldResponse):
-    pass
 
 class HoldStatus(str, Enum):
     PENDING = "pending"

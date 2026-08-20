@@ -20,7 +20,7 @@ class UserService:
     async def get_user_by_id(db: AsyncSession, user_id: str) -> User:
         stmt = select(User).where(User.id == uuid.UUID(user_id))
         res = await db.execute(stmt)
-        user = res.scalars_one_or_none()
+        user = res.scalars().one_or_none()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
         return user
@@ -29,7 +29,7 @@ class UserService:
     async def get_user_by_email(db: AsyncSession, email: str) -> User | None:
         stmt = select(User).where(User.email == email)
         res = await db.execute(stmt)
-        return res.scalars_one_or_none()
+        return res.scalars().one_or_none()
 
     @staticmethod
     async def get_user_accounts(db: AsyncSession, user_id: str) -> list[Accounts]:

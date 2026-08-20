@@ -56,7 +56,7 @@ class ledgar_services:
     @staticmethod
     async def process_transfer(db: AsyncSession, payload: TransactionRequest, idempotency_key: str) -> Transactions:
         if payload.sender_account_id == payload.receiver_account_id:
-            raise HTTPException(status_code=400, detail="sender and receiver must differ")
+            raise HTTPException(status_code=400, detail="sender and receiver must be different")
 
         existing_tx = await ledgar_services._get_idempotent_tx(db, idempotency_key)
         if existing_tx:

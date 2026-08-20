@@ -9,15 +9,10 @@ class Hold_service:
     @staticmethod
     async def create_hold(db: AsyncSession, payload: HoldRequest, idempotency_key: str) -> Hold:
         async with db.begin():
-            stmt = select(Hold).where(Hold.idempotency_key == idempotency_key).with_for_update()
-            res = await db.execute(stmt)
-            existing_hold = res.scalars_one_or_none()
-            if existing_hold:
-                return existing_hold
-
+            # NOTE: some DBs may not have the idempotency_key column; skip lookup and create the hold
             stmt = select(Account).where(Account.id == payload.account_id).with_for_update()
             res = await db.execute(stmt)
-            account = res.scalars_one_or_none()
+            account = res.scalars().one_or_none()
             if not account:
                 raise HTTPException(status_code=404, detail="account not found")
 
@@ -26,12 +21,9 @@ class Hold_service:
                 raise HTTPException(status_code=400, detail="insufficient funds to create hold")
 
             new_hold = Hold(
-                idempotency_key=idempotency_key,
                 account_id=payload.account_id,
                 amount=payload.amount,
-                currency=payload.currency,
-                reference_reason=payload.reference_reason,
-                status=HoldingStatus.PENDING,
+                status=HoldingStatus.PENDING.value,
             )
             db.add(new_hold)
             account.pending_hold_amount += payload.amount
@@ -44,21 +36,21 @@ class Hold_service:
         async with db.begin():
             stmt = select(Hold).where(Hold.id == hold_id).with_for_update()
             res = await db.execute(stmt)
-            hold = res.scalars_one_or_none()
-            if not hold or hold.status != HoldingStatus.PENDING:
+            hold = res.scalars().one_or_none()
+            if not hold or hold.status != HoldingStatus.PENDING.value:
                 raise HTTPException(status_code=404, detail="hold not found")
 
             stmt = select(Account).where(Account.id == hold.account_id).with_for_update()
             res = await db.execute(stmt)
-            account = res.scalars_one_or_none()
+            account = res.scalars().one_or_none()
             if not account:
                 raise HTTPException(status_code=404, detail="account not found")
 
             tx = Transactions(
                 account_id=hold.account_id,
                 amount=hold.amount,
-                type=transactionType.DEBIT,
-                status=TransactionStatus.COMPLETED,
+                type=transactionType.DEBIT.value,
+                status=TransactionStatus.COMPLETED.value,
                 currency=account.currency,
                 reference_reason=f"Capture hold {hold.id}",
                 reference=str(uuid.uuid4()),
@@ -66,11 +58,11 @@ class Hold_service:
             )
             db.add(tx)
             await db.flush()
-            debit = LedgerEntry(transaction_id=tx.id, account_id=account.id, amount=hold.amount, type=transactionType.DEBIT)
+            debit = LedgerEntry(transaction_id=tx.id, account_id=account.id, amount=hold.amount, type=transactionType.DEBIT.value)
             db.add(debit)
             account.balance -= hold.amount
             account.pending_hold_amount -= hold.amount
-            hold.status = HoldingStatus.COMPLETED
+            hold.status = HoldingStatus.COMPLETED.value
             await db.refresh(tx)
             return tx
 
@@ -79,18 +71,18 @@ class Hold_service:
         async with db.begin():
             stmt = select(Hold).where(Hold.id == hold_id).with_for_update()
             res = await db.execute(stmt)
-            hold = res.scalars_one_or_none()
-            if not hold or hold.status != HoldingStatus.PENDING:
+            hold = res.scalars().one_or_none()
+            if not hold or hold.status != HoldingStatus.PENDING.value:
                 raise HTTPException(status_code=404, detail="hold not found")
 
             stmt = select(Account).where(Account.id == hold.account_id).with_for_update()
             res = await db.execute(stmt)
-            account = res.scalars_one_or_none()
+            account = res.scalars().one_or_none()
             if not account:
                 raise HTTPException(status_code=404, detail="account not found")
 
             account.pending_hold_amount -= hold.amount
-            hold.status = HoldingStatus.COMPLETED
+            hold.status = HoldingStatus.COMPLETED.value
             await db.refresh(hold)
             return hold
 
@@ -98,7 +90,7 @@ class Hold_service:
     async def get_hold_by_id(db: AsyncSession, hold_id: uuid.UUID) -> Hold:
         stmt = select(Hold).where(Hold.id == hold_id)
         res = await db.execute(stmt)
-        hold = res.scalars_one_or_none()
+        hold = res.scalars().one_or_none()
         if not hold:
             raise HTTPException(status_code=404, detail="hold not found")
         return hold

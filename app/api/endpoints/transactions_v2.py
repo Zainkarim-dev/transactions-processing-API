@@ -13,10 +13,10 @@ router = APIRouter()
 async def deposit(payload: DebitRequest, idempotency_key: str = Header(..., alias="Idempotency-Key"), db: AsyncSession = Depends(get_db)):
     stmt = select(Accounts).where(Accounts.id == payload.account_id)
     res = await db.execute(stmt)
-    account = res.scalars_one_or_none()
+    account = res.scalars().one_or_none()
     if not account:
         raise HTTPException(status_code=404, detail="Account not found")
-    if account.status != AccountStatus.ACTIVE:
+    if account.status != AccountStatus.ACTIVE.value:
         raise HTTPException(status_code=400, detail="Account not active")
     if account.currency != payload.currency:
         raise HTTPException(status_code=400, detail="Currency mismatch")
@@ -24,8 +24,8 @@ async def deposit(payload: DebitRequest, idempotency_key: str = Header(..., alia
         idempotency_key=idempotency_key,
         account_id=account.id,
         amount=payload.amount,
-        type=transactionType.CREDIT,
-        status=TransactionStatus.COMPLETED,
+        type=transactionType.CREDIT.value,
+        status=TransactionStatus.COMPLETED.value,
         currency=payload.currency,
         reference=str(uuid.uuid4()),
         reference_reason=payload.reference_reason,
@@ -54,8 +54,8 @@ async def transfer(payload: TransactionRequest, idempotency_key: str = Header(..
         idempotency_key=idempotency_key,
         account_id=sender.id,
         amount=payload.amount,
-        type=transactionType.DEBIT,
-        status=TransactionStatus.COMPLETED,
+        type=transactionType.DEBIT.value,
+        status=TransactionStatus.COMPLETED.value,
         currency=payload.currency,
         reference=payload.reference,
         reference_reason=payload.reference_reason,
@@ -71,7 +71,7 @@ async def transfer(payload: TransactionRequest, idempotency_key: str = Header(..
 async def get_transaction(transaction_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     stmt = select(Transactions).where(Transactions.id == transaction_id)
     res = await db.execute(stmt)
-    tx = res.scalars_one_or_none()
+    tx = res.scalars().one_or_none()
     if not tx:
         raise HTTPException(status_code=404, detail="Transaction not found")
     return TransactionDetailResponse(

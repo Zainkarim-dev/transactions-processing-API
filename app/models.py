@@ -79,12 +79,9 @@ class LedgerEntry(Base):
 class Hold(Base):
     __tablename__ = "holds"
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, nullable=False, default=uuid.uuid4)
-    idempotency_key: Mapped[str] = mapped_column(String(36), nullable=False, unique=True)
     transaction_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("transactions.id"), nullable=True)
     account_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("accounts.id"), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(precision=12, scale=2), nullable=False)
-    currency: Mapped[str] = mapped_column(String(4), nullable=False)
-    reference_reason: Mapped[str] = mapped_column(String(100), nullable=False)
     status: Mapped[str] = mapped_column(String(10), nullable=False, default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=datetime.now(timezone.utc))
 

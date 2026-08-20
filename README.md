@@ -92,9 +92,9 @@ This spins up the API, PostgreSQL, Redis, and an Nginx reverse proxy together.
 docker compose up --build
 ```
 
-- API: `http://localhost:8000`
+- API: `http://localhost:8004`
 - Through Nginx: `http://localhost:80`
-- Swagger UI: `http://localhost:8000/docs`
+- Swagger UI: `http://localhost:8004/docs`
 
 ### Option B: Local Python environment
 
@@ -116,7 +116,7 @@ pip install -r req.txt
 
 **3. Start PostgreSQL and Redis**
 
-Make sure PostgreSQL is available on `localhost:5432` and Redis on `localhost:6379` (or update the environment variables below to point elsewhere).
+Make sure PostgreSQL is available on `localhost:5433` and Redis on `localhost:6379` (or update the environment variables below to point elsewhere).
 
 **4. Configure environment variables**
 
@@ -221,6 +221,4 @@ Implemented in `app/services/holds.py` — create, capture, release, and list ho
 └── req.txt             # Python dependencies
 ```
 
-## License
 
-*Add a license (e.g. MIT) if you intend this to be open source.*
