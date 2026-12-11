@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas import AccountResponse, UserCreate, UserDashboardResponse, UserResponse
 from app.services.user_service import UserService
 from app.deps import get_db
-from app.redis_client import redis_client, cache_get, cache_set, rate_limit
+from app.redis_client import cache_delete, cache_get, cache_set, rate_limit
 
 router = APIRouter()
 
@@ -54,12 +54,7 @@ async def get_user(user_id: str, db: AsyncSession = Depends(get_db)):
 @router.get("/{user_id}/dashboard", response_model=UserDashboardResponse)
 async def get_user_dashboard(user_id: str, db: AsyncSession = Depends(get_db)):
     cache_key = f"user:{user_id}:dashboard"
-    cached = None
-    try:
-        cached = await redis_client.get(cache_key)
-    except Exception:
-        cached = None
-
+    cached = await cache_get(cache_key)
     if cached:
         return UserDashboardResponse.model_validate_json(cached)
 
@@ -84,20 +79,13 @@ async def get_user_dashboard(user_id: str, db: AsyncSession = Depends(get_db)):
         ],
     )
 
-    try:
-        await redis_client.set(cache_key, dashboard.model_dump_json(), ex=120)
-    except Exception:
-        pass
-
+    await cache_set(cache_key, dashboard.model_dump_json(), ex=120)
     return dashboard
 
 @router.delete("/{user_id}", response_model=UserResponse)
 async def delete_user(user_id: str, db: AsyncSession = Depends(get_db)):
     user = await UserService.delete_user(db, user_id)
-    try:
-        await redis_client.delete(f"user:{user_id}:dashboard")
-    except Exception:
-        pass
+    await cache_delete(f"user:{user_id}:dashboard")
     return UserResponse(
         id=user.id,
         name=user.name,

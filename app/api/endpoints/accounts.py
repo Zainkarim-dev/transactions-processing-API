@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas import AccountCreate, AccountResponse, UpdateAccountRequestStatus
 from app.services import AccountService
 from app.models import AccountStatus
-from app.redis_client import redis_client
+from app.redis_client import cache_delete, cache_get, cache_set
 
 router = APIRouter()
 
@@ -41,12 +41,7 @@ async def get_user_accounts(user_id: uuid.UUID, db: AsyncSession = Depends(get_d
 @router.get("/{account_id}", response_model=AccountResponse)
 async def get_account(account_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     cache_key = f"account:{account_id}"
-    cached = None
-    try:
-        cached = await redis_client.get(cache_key)
-    except Exception:
-        cached = None
-
+    cached = await cache_get(cache_key)
     if cached:
         return AccountResponse.model_validate_json(cached)
 
@@ -61,20 +56,13 @@ async def get_account(account_id: uuid.UUID, db: AsyncSession = Depends(get_db))
         created_at=account.created_at,
     )
 
-    try:
-        await redis_client.set(cache_key, response.model_dump_json(), ex=60)
-    except Exception:
-        pass
-
+    await cache_set(cache_key, response.model_dump_json(), ex=60)
     return response
 
 @router.patch("/{account_id}", response_model=AccountResponse)
 async def update_account_status(account_id: uuid.UUID, payload: UpdateAccountRequestStatus, db: AsyncSession = Depends(get_db)):
     account = await AccountService.update_account_status(db, account_id, payload.status)
-    try:
-        await redis_client.delete(f"account:{account_id}")
-    except Exception:
-        pass
+    await cache_delete(f"account:{account_id}")
     return AccountResponse(
         id=account.id,
         user_id=account.user_id,
@@ -88,11 +76,8 @@ async def update_account_status(account_id: uuid.UUID, payload: UpdateAccountReq
 @router.delete("/{account_id}", response_model=AccountResponse)
 async def delete_account(account_id: uuid.UUID, db: AsyncSession = Depends(get_db)):
     account = await AccountService.delete_account(db, account_id)
-    try:
-        await redis_client.delete(f"account:{account_id}")
-        await redis_client.delete(f"user:{account.user_id}:dashboard")
-    except Exception:
-        pass
+    await cache_delete(f"account:{account_id}")
+    await cache_delete(f"user:{account.user_id}:dashboard")
     return AccountResponse(
         id=account.id,
         user_id=account.user_id,

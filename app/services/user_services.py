@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import Accounts, User
 from app.schemas import UserCreate
+from app.services.auth_service import AuthService
 
 
 class AccountService:
@@ -28,7 +29,8 @@ class AccountService:
 class UserService:
     @staticmethod
     async def create_user(db: AsyncSession, payload: UserCreate) -> User:
-        user = User(name=payload.name, email=payload.email, password=payload.password)
+        hashed_password = await AuthService.hash_password(payload.password)
+        user = User(name=payload.name, email=payload.email, password=hashed_password)
         db.add(user)
         await db.commit()
         await db.refresh(user)

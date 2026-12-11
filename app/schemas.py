@@ -1,6 +1,6 @@
 from decimal import Decimal
 from enum import Enum
-from pydantic import BaseModel, Field, field_validator, EmailStr
+from pydantic import BaseModel, ConfigDict, Field, field_validator, EmailStr
 import uuid
 from datetime import datetime
 
@@ -10,28 +10,26 @@ class UserCreate(BaseModel):
     password: str = Field(..., min_length=8, max_length=100)
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     name: str
     email: EmailStr
     created_at: datetime
     is_active: bool
 
-    class Config:
-        from_attributes = True
-
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str
 
 class UserDashboardResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     user_id: uuid.UUID
     name: str
     email: EmailStr
     total_net_worth: Decimal
     accounts: list["AccountResponse"]
-
-    class Config:
-        from_attributes = True
 
 class AccountCreate(BaseModel):
     user_id: uuid.UUID
@@ -43,6 +41,8 @@ class AccountCreate(BaseModel):
         return value.upper()
 
 class AccountResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: uuid.UUID
     user_id: uuid.UUID
     currency: str
@@ -50,9 +50,6 @@ class AccountResponse(BaseModel):
     available_balance: Decimal
     status: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class UpdateAccountRequestStatus(BaseModel):
     status: str = Field(..., max_length=10)
@@ -72,15 +69,16 @@ class TransactionRequest(BaseModel):
         return value.upper()
 
 class TransactionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     transaction_id: uuid.UUID
     status: str
     reference_reason: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 class TransactionDetailResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     transaction_id: uuid.UUID
     account_id: uuid.UUID
     amount: Decimal
@@ -90,9 +88,6 @@ class TransactionDetailResponse(BaseModel):
     reference: str
     reference_reason: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class DebitRequest(BaseModel):
     account_id: uuid.UUID
@@ -107,13 +102,11 @@ class HoldRequest(BaseModel):
     reference_reason: str = Field(..., max_length=100)
 
 class HoldResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     hold_id: uuid.UUID
     status: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
-
 
 class HoldStatus(str, Enum):
     PENDING = "pending"

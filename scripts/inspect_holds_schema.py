@@ -1,8 +1,11 @@
 import asyncio
 import asyncpg
 
+from app.config import settings
+
 async def main():
-    conn = await asyncpg.connect(user='postgres', password='Zainmomo10', database='transactions', host='localhost', port=5433)
+    dsn = settings.database_url.replace("+asyncpg", "")
+    conn = await asyncpg.connect(dsn=dsn)
     rows = await conn.fetch("SELECT column_name, data_type FROM information_schema.columns WHERE table_name='holds'")
     if not rows:
         print('No columns found for table holds')

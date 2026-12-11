@@ -1,7 +1,8 @@
-from jose import JWTError, jwt
+import jwt
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from jwt.exceptions import InvalidTokenError
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.redis_client import rate_limit
@@ -66,5 +67,5 @@ def create_access_token(data: dict):
 def decode_token(token: str):
     try:
         return jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
-    except JWTError:
+    except InvalidTokenError:
         return None
