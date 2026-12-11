@@ -24,7 +24,7 @@ packaging==26.2
 passlib==1.7.4
 pluggy==1.6.0
 pwdlib==0.3.0
-pycparser==3.0
+pycparser==3.12
 pydantic==2.13.4
 pydantic-settings==2.14.2
 pydantic_core==2.46.4
