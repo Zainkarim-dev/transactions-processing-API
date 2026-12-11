@@ -1,3 +1,4 @@
 -r requirements-lock.txt
 ruff==0.14.14
 pip-audit==2.10.1
+pytest==9.1.1
