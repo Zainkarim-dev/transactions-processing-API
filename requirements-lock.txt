@@ -32,7 +32,7 @@ Pygments==2.20.0
 python-dotenv==1.2.2
 PyJWT==2.15.0
 python-multipart==0.0.32
-PyYAML==6.0.3
+PyYAML==6.0.4
 redis==8.0.1
 six==1.17.0
 SQLAlchemy==2.0.51
