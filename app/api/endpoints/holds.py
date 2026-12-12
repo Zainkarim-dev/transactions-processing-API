@@ -8,7 +8,13 @@ from app.deps import get_db
 router = APIRouter()
 
 @router.post('', response_model=HoldResponse)
-async def create_hold(payload: HoldRequest, idempotency_key: str = Header(..., alias="idempotency-key"), db: AsyncSession = Depends(get_db)):
+async def create_hold(
+    payload: HoldRequest,
+    idempotency_key: str = Header(
+        ..., alias="Idempotency-Key", min_length=1, max_length=36
+    ),
+    db: AsyncSession = Depends(get_db),
+):
     hold = await Hold_service.create_hold(db, payload, idempotency_key)
     return HoldResponse(hold_id=hold.id, status=hold.status, created_at=hold.created_at)
 

@@ -13,7 +13,7 @@ class AuthService:
     async def get_user_by_email(db: AsyncSession, email: str):
         stmt = select(User).where(User.email == email)
         res = await db.execute(stmt)
-        return res.scalars_one_or_none()
+        return res.scalars().one_or_none()
 
     @staticmethod
     async def hash_password(password: str) -> str:

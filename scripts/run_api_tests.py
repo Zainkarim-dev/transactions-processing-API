@@ -18,6 +18,29 @@ def safe_json(r):
             return None
 
 
+def redact_sensitive_fields(value):
+    sensitive_fields = {
+        "access_token",
+        "authorization",
+        "client_secret",
+        "email",
+        "password",
+        "refresh_token",
+    }
+    if isinstance(value, dict):
+        return {
+            key: (
+                "[REDACTED]"
+                if key.lower() in sensitive_fields
+                else redact_sensitive_fields(item)
+            )
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [redact_sensitive_fields(item) for item in value]
+    return value
+
+
 def run():
     client = httpx.Client(timeout=20)
     results = []
@@ -120,7 +143,13 @@ def run():
 def dump(results):
     out = {"results": []}
     for name, status, body in results:
-        out["results"].append({"endpoint": name, "status": status, "body": body})
+        out["results"].append(
+            {
+                "endpoint": name,
+                "status": status,
+                "body": redact_sensitive_fields(body),
+            }
+        )
     with open("api_test_results.json", "w", encoding="utf-8") as f:
         json.dump(out, f, indent=2, default=str)
     print("Saved results to api_test_results.json")

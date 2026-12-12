@@ -9,12 +9,11 @@ if ROOT_DIR not in sys.path:
 
 from app.api.router import router as api_router
 from app.config import settings
-from app.db import init_db, Base, engine
+from app.db import init_db
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    await init_db()
     yield
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)

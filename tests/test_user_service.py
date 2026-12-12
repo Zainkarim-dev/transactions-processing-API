@@ -2,7 +2,7 @@ import asyncio
 
 from app.schemas import UserCreate
 from app.services.auth_service import AuthService
-from app.services.user_services import UserService
+from app.services.user_service import UserService
 
 
 class FakeSession:
@@ -16,7 +16,7 @@ class FakeSession:
         pass
 
 
-def test_legacy_user_service_hashes_password_before_persisting():
+def test_user_service_hashes_password_before_persisting():
     session = FakeSession()
     payload = UserCreate(
         name="Test User",

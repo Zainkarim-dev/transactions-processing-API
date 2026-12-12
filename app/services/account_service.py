@@ -18,7 +18,7 @@ class AccountService:
     async def get_account_by_id(db: AsyncSession, account_id: uuid.UUID) -> Accounts:
         stmt = select(Accounts).where(Accounts.id == account_id)
         res = await db.execute(stmt)
-        account = res.scalars_one_or_none()
+        account = res.scalars().one_or_none()
         if not account:
             raise HTTPException(status_code=404, detail="Account not found")
         return account

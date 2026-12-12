@@ -91,6 +91,18 @@ pytest
 pip-audit -r requirements-lock.txt
 ```
 
+The database regression tests require a disposable PostgreSQL database. Set
+`TEST_DATABASE_URL` to its async SQLAlchemy URL; the database name must end in
+`_test`, and the test suite creates and drops its tables:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:5432/transactions_test"
+pytest
+```
+
+Without `TEST_DATABASE_URL`, those database tests are skipped. Never point it
+at a database containing data you need to keep.
+
 Run frontend checks from `frontend/`:
 
 ```powershell
